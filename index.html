@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPA Coffee Chat · Speaker Directory</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --card: #141414;
+    --border: #222;
+    --orange: #e05a1a;
+    --orange-light: #f07030;
+    --orange-glow: rgba(224,90,26,0.15);
+    --text: #f0ede8;
+    --muted: #7a756e;
+    --accent: #c8b89a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 48px 24px 32px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 2px;
+    background: var(--orange);
+  }
+
+  .event-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--orange);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 46px);
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--orange-light);
+  }
+
+  .event-meta {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+
+  .meta-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 2px;
+  }
+
+  .meta-pill span {
+    color: var(--accent);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    padding: 32px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    aspect-ratio: 3/4;
+    animation: fadeUp 0.5s ease both;
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 48px rgba(0,0,0,0.55);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+  .card:nth-child(4) { animation-delay: 0.2s; }
+  .card:nth-child(5) { animation-delay: 0.25s; }
+  .card:nth-child(6) { animation-delay: 0.3s; }
+  .card:nth-child(7) { animation-delay: 0.35s; }
+
+  .card-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .card-no-photo {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, #1c1822 0%, #2d1b3e 50%, #1a0f2e 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: 88px;
+    color: var(--orange-light);
+    opacity: 0.35;
+  }
+
+  .card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.0) 0%,
+      rgba(0,0,0,0.0) 45%,
+      rgba(0,0,0,0.75) 70%,
+      rgba(0,0,0,0.92) 100%
+    );
+  }
+
+  .card-content {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 22px;
+  }
+
+  .name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 21px;
+    line-height: 1.2;
+    color: #fff;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+  }
+
+  .role {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .card-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .company {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 4px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 8px 16px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    border: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .btn-primary {
+    background: rgba(255,255,255,0.92);
+    color: #0a0a0a;
+    font-weight: 600;
+  }
+
+  .btn-primary:hover {
+    background: #fff;
+    transform: scale(1.04);
+  }
+
+  .btn-ghost {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.8);
+    border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(6px);
+  }
+
+  .btn-ghost:hover {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); padding: 24px 20px; }
+  }
+  @media (max-width: 500px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  /* QR Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--orange);
+    padding: 32px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    position: relative;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  .modal-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+
+  .modal-role {
+    font-size: 12px;
+    color: var(--orange-light);
+    margin-bottom: 20px;
+    font-weight: 500;
+  }
+
+  #modal-qr {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  #modal-qr canvas, #modal-qr img {
+    border: 6px solid white;
+    border-radius: 4px;
+  }
+
+  .modal-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .modal-save-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+    background: var(--orange);
+    color: white;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    border-radius: 3px;
+    transition: background 0.15s;
+  }
+
+  .modal-save-btn:hover { background: var(--orange-light); }
+
+  footer {
+    padding: 32px 24px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-org {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .footer-org span { color: var(--orange); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="event-label">MPA Coffee Chat · 21 May 2026</div>
+  <h1>Malaysia's Property Tech<br><em>Risks & Rewards</em></h1>
+  <div class="event-meta">
+    <div class="meta-pill">Proptech Vertical <span>Market & Transact</span></div>
+    <div class="meta-pill">Time <span>2:00 – 3:30 PM</span></div>
+    <div class="meta-pill">Venue <span>The Gardens South Tower</span></div>
+  </div>
+</header>
+
+<div class="grid" id="speakers-grid"></div>
+
+<!-- QR Modal -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-name" id="modal-name"></div>
+    <div class="modal-role" id="modal-role"></div>
+    <div id="modal-qr"></div>
+    <div class="modal-hint">Scan to save contact</div>
+    <a class="modal-save-btn" id="modal-save-link" href="#">⬇ Save to Contacts</a>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-org">Organised by <span>Malaysia PropTech Association</span> · Venue Sponsor <span>CloudMile</span></div>
+</footer>
+
+<script>
+const speakerPhotos = {
+  "Lester Leong": "photos/edited/lester-leong.jpg",
+  "David Chong": "photos/edited/david-chong.jpg",
+  "Jason Ding": "photos/edited/jason-ding.jpg",
+  "Jonathan Lee": "photos/edited/jonathan-lee.jpg",
+  "Aldrin Tan": "photos/edited/aldrin-tan.jpg",
+  "Chan Leong Teng": "photos/edited/chan-leong-teng.jpg",
+  "Naga R Krishnan": "photos/edited/naga-krishnan.jpg"
+};
+
+const speakers = [
+  {
+    name: "Lester Leong",
+    initials: "LL",
+    role: "Country Manager",
+    company: "CloudMile Malaysia",
+    bio: "22+ years in IT, former GM of Cybersecurity & Modern DC at Ingram Micro. Leading CloudMile Malaysia's Google Cloud operations, analytics, ML and AI initiatives across enterprise and public sector.",
+    linkedin: "https://www.linkedin.com/in/lester-leong-a8b458213",
+    phone: "+60127738915",
+    email: null
+  },
+  {
+    name: "David Chong",
+    initials: "DC",
+    role: "Chief Operating Officer",
+    company: "REHDA Institute",
+    bio: "Lawyer called to the English Bar. Former SVP at Malaysia Property Incorporated, promoting Malaysia to international real estate investors. Now COO at REHDA Institute, the training & research arm of REHDA Malaysia.",
+    linkedin: "https://my.linkedin.com/in/dcdc1900",
+    phone: "+60162138381",
+    email: null
+  },
+  {
+    name: "Jason Ding",
+    initials: "JD",
+    role: "Co-Founder & Deputy President",
+    company: "MHub · Malaysia PropTech Association",
+    bio: "Co-founder of MHub — Malaysia's leading property ERP suite processing 60% of primary property transactions (USD 30B+). Deputy President of Malaysia PropTech Association. Global Startup Awards Founder of the Year finalist.",
+    linkedin: "https://www.linkedin.com/in/jasondjs/",
+    phone: "+60167772749",
+    email: null
+  },
+  {
+    name: "Jonathan Lee",
+    initials: "JL",
+    role: "Group CEO",
+    company: "Keller Williams Malaysia",
+    bio: "20+ years in Malaysian real estate. Led the Reapfield Group's transformation into KW Malaysia in 2019. Recipient of the KW Luminary Award (2020) — Keller Williams Worldwide's highest recognition for leadership during COVID.",
+    linkedin: "https://www.linkedin.com/in/jonathan-lee-ab5ba312",
+    phone: "+60123312027",
+    email: null
+  },
+  {
+    name: "Aldrin Tan",
+    initials: "AT",
+    role: "CEO & Founder",
+    company: "ESP Global",
+    bio: "25+ years in Malaysian real estate. NREA Real Estate Agent of the Year winner. Founder of ESP Global, a B2B proptech platform supporting 6,500+ agents across Malaysia, Singapore and Indonesia with a zero-cost entry model.",
+    linkedin: "https://www.linkedin.com/in/aldrin-tan-9b881415/",
+    phone: "+60122020222",
+    email: null
+  },
+  {
+    name: "Chan Leong Teng",
+    initials: "CL",
+    role: "CEO",
+    company: "Skribble Group",
+    bio: "Brand and digital strategist with background at Sime Darby Property and multinational conglomerates. CEO of Skribble, driving digital transformation for enterprises. Co-founder of AI consultancy Athenatech.ai.",
+    linkedin: "https://my.linkedin.com/in/tengchanleong",
+    phone: "+60182912911",
+    email: null
+  },
+  {
+    name: "Naga R Krishnan",
+    initials: "NK",
+    role: "CEO & Solution Architect",
+    company: "Novo Reperio (Matterport Partner)",
+    bio: "Digital Twin and Reality Capture specialist. CEO of Novo Reperio Sdn Bhd, Malaysia's official Matterport partner. Delivers 3D virtual tours, drone photography, VR/AR and digital twin solutions for real estate and hospitality.",
+    linkedin: "https://www.linkedin.com/today/author/nagakrishnan",
+    phone: "+60172029996",
+    email: "naga.krishnan@novoreperio.com"
+  }
+];
+
+function makeVCard(p) {
+  const parts = p.name.split(' ');
+  const last = parts[parts.length - 1];
+  const first = parts.slice(0, -1).join(' ');
+  let vc = `BEGIN:VCARD\nVERSION:3.0\nN:${last};${first};;;\nFN:${p.name}\nORG:${p.company}\nTITLE:${p.role}\n`;
+  if (p.phone) vc += `TEL;TYPE=CELL:${p.phone}\n`;
+  if (p.email) vc += `EMAIL:${p.email}\n`;
+  if (p.linkedin) vc += `URL:${p.linkedin}\n`;
+  vc += `END:VCARD`;
+  return vc;
+}
+
+function makeVCardURL(p) {
+  return 'data:text/vcard;charset=utf-8,' + encodeURIComponent(makeVCard(p));
+}
+
+function openModal(idx) {
+  const p = speakers[idx];
+  document.getElementById('modal-name').textContent = p.name;
+  document.getElementById('modal-role').textContent = p.role + ' · ' + p.company;
+  
+  const qrDiv = document.getElementById('modal-qr');
+  qrDiv.innerHTML = '';
+  
+  const vcard = makeVCard(p);
+  try {
+    new QRCode(qrDiv, {
+      text: vcard,
+      width: 200,
+      height: 200,
+      colorDark: "#1a1a1a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } catch(e) {
+    qrDiv.innerHTML = '<div style="width:200px;height:200px;background:#222;display:flex;align-items:center;justify-content:center;color:#666;font-size:12px;">QR unavailable</div>';
+  }
+
+  document.getElementById('modal-save-link').href = makeVCardURL(p);
+  document.getElementById('modal-save-link').download = p.name.replace(/ /g, '_') + '.vcf';
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-backdrop') || e.currentTarget.classList.contains('modal-close')) {
+    document.getElementById('modal-backdrop').classList.remove('open');
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal({target: document.getElementById('modal-backdrop')}); });
+
+const grid = document.getElementById('speakers-grid');
+
+speakers.forEach((p, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const liShort = p.linkedin ? p.linkedin.split('linkedin.com/')[1] : null;
+
+  card.innerHTML = `
+    ${speakerPhotos[p.name]
+      ? `<img class="card-image" src="${speakerPhotos[p.name]}" alt="${p.name}">`
+      : `<div class="card-no-photo">${p.initials}</div>`}
+    <div class="card-overlay"></div>
+    <div class="card-content">
+      <div class="card-bottom">
+        <div class="card-info">
+          <div class="name">${p.name}</div>
+          <div class="role">${p.role}</div>
+          <div class="company">${p.company}</div>
+        </div>
+        <div class="card-actions">
+          ${p.linkedin ? `<a class="btn btn-ghost" href="${p.linkedin}" target="_blank" rel="noopener">in</a>` : ''}
+          <button class="btn btn-primary" onclick="openModal(${i})">+ Save</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  grid.appendChild(card);
+});
+</script>
+</body>
+</html>
